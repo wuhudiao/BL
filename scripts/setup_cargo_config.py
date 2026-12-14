@@ -122,13 +122,15 @@ def render_config(ndk_root: Path, host_tag: str, api_level: int) -> str:
             "# under it. src/keymaster/utils.rs is the one name that also exists at src/, so it",
             "# gets its own target; without that rule both files share one path and the crate",
             "# stops compiling.",
-            'rustflags = ["--remap-path-prefix=src=system/security/keystore2/src", '
+            'rustflags = ["-C", "link-arg=-lc++abi", '
+            '"--remap-path-prefix=src=system/security/keystore2/src", '
             '"--remap-path-prefix=src/keymaster=system/security/keystore2/src", '
             '"--remap-path-prefix=src/keymaster/utils.rs=system/security/keystore2/src/keymaster_utils.rs"]',
             "",
             "[target.x86_64-linux-android]",
             f"linker = {toml_string(str(x86_64_clang))}",
-            'rustflags = ["--remap-path-prefix=src=system/security/keystore2/src", '
+            'rustflags = ["-C", "link-arg=-lc++abi", '
+            '"--remap-path-prefix=src=system/security/keystore2/src", '
             '"--remap-path-prefix=src/keymaster=system/security/keystore2/src", '
             '"--remap-path-prefix=src/keymaster/utils.rs=system/security/keystore2/src/keymaster_utils.rs"]',
             "",
