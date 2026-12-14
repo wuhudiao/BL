@@ -81,6 +81,7 @@ configuration change, privately back up:
 - `/data/misc/keystore/omk/config.toml`
 - `/data/misc/keystore/omk/injector.toml`
 - `/data/misc/keystore/omk/keybox.xml`
+- `/data/misc/keystore/omk/keybox_strongbox.xml`, if present
 - `/data/misc/keystore/omk/data/`
 
 Treat the backup like a password. It can contain private keys and device
@@ -93,9 +94,10 @@ Disable or remove it in the root manager and reboot. Keys created through OMK
 are not converted into normal System keys, so some selected apps may ask you
 to sign in or register again after OMK is disabled.
 
-OMK's persistent data is stored outside the module folder and may remain after
-uninstallation. Do not delete it merely to make an uninstall look clean.
-Deleting it can permanently remove keys that apps still need.
+Disabling keeps OMK's files. But uninstalling **DO permanently remove** `/data/adb/omk`
+and `/data/misc/keystore/omk`, including configuration, keyboxes, logs, and all
+OMK-created keys. Back up any files you need before uninstalling. Losing these
+keys can make encrypted app data unreadable.
 
 ## Choosing apps and changing settings
 
@@ -220,7 +222,11 @@ into key data, invisible characters, or other extra content.
 A file working in another module does not prove that it is valid. Some other
 tools accept damaged or incomplete XML that OMK correctly rejects.
 
-### How should I replace `keybox.xml`?
+### How should I replace a keybox?
+
+TEE uses `/data/misc/keystore/omk/keybox.xml`. To provide a separate keybox for
+StrongBox, use `/data/misc/keystore/omk/keybox_strongbox.xml`. StrongBox follows
+the current TEE keybox whenever the optional file is absent.
 
 Replace the complete active file at
 `/data/misc/keystore/omk/keybox.xml`. Do not open it and save it piece by piece.
