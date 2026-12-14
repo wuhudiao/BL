@@ -902,12 +902,13 @@ function openRemoteKeyboxDialog() {
 }
 
 
-const HMA_SCRIPT_PATH = '/data/adb/ksu/hma-config.sh';
+const HMA_SCRIPT_DIR = '/data/adb/omk/hma';
+const HMA_SCRIPT_PATH = HMA_SCRIPT_DIR + '/hma-config.sh';
 const SCENE_PACKAGE = 'com.omarea.vtools';
 const HMA_ORIGINAL_PKG = 'com.tsng.hidemyapplist';
 const HMA_ORIGINAL_CONFIG = '/data/data/' + HMA_ORIGINAL_PKG + '/files/config.json';
 const HMA_ORIGINAL_TEMPLATE = '一件配置黑名单';
-const HMA_SCAN_SCRIPT_PATH = '/data/adb/ksu/hma-preset-scan.sh';
+const HMA_SCAN_SCRIPT_PATH = HMA_SCRIPT_DIR + '/hma-preset-scan.sh';
 const HMA_SCOPE_EXCLUDES = [
   'eu.darken.sdmse',
   'me.weishu.kernelsu',
@@ -1123,6 +1124,12 @@ function renderHideApp() {
       summary: '给原版 HMA 写「一件配置黑名单」模板（预设包名）并加进所有第三方应用的范围',
       onClick: () => showOriginalPhase('pick', ''),
     },
+    {
+      icon: 'visibilityOff',
+      title: '跨 app uid 过滤设置',
+      summary: '把 HMA-OSS 预设命中的应用（自定义 ROM 除外）写成 uid 列表给 fgetpriority 内核模块',
+      onClick: () => startFgetprioritySync(),
+    },
   ]));
 }
 
@@ -1143,16 +1150,26 @@ async function detectManagerPackage() {
     .find((p) => /kernelsu|diksu/i.test(p)) || '';
 }
 
-async function runHideAppList(scene) {
-  const response = await fetch('hma-oss-config.sh');
-  if (!response.ok) throw new Error('读不到 hma-oss-config.sh（HTTP ' + response.status + '）');
-  const script = await response.text();
-
+async function installWebrootScript(asset, path) {
+  const response = await fetch(asset);
+  if (!response.ok) throw new Error('读不到 ' + asset + '（HTTP ' + response.status + '）');
+  const body = await response.text();
   const wrote = await sh(
-    "printf '%s' " + quoteShell(b64utf8(script)) + ' | base64 -d > ' + HMA_SCRIPT_PATH + ' || exit 1\n' +
-    'chmod 700 ' + HMA_SCRIPT_PATH + '\necho ok'
+    'mkdir -p ' + quoteShell(HMA_SCRIPT_DIR) + ' || exit 1\n' +
+    "printf '%s' " + quoteShell(b64utf8(body)) + ' | base64 -d > ' + path + ' || exit 1\n' +
+    'chmod 700 ' + path + '\necho ok'
   );
-  if (!wrote.includes('ok')) throw new Error('写入 ' + HMA_SCRIPT_PATH + ' 失败');
+  if (!wrote.includes('ok')) throw new Error('写入 ' + path + ' 失败');
+}
+
+async function syncFgetpriority() {
+  const path = HMA_SCRIPT_DIR + '/fgetpriority-sync.sh';
+  await installWebrootScript('fgetpriority-sync.sh', path);
+  return (await softSh('sh ' + path)).trim();
+}
+
+async function runHideAppList(scene) {
+  await installWebrootScript('hma-oss-config.sh', HMA_SCRIPT_PATH);
 
   const manager = await detectManagerPackage();
   let env = 'HMA_MANAGER_PKG=' + quoteShell(manager) + ' ';
@@ -1209,6 +1226,30 @@ async function startHideApp(scene) {
   showHideAppPhase('done', text);
 }
 
+function showFgetpriorityPhase(text) {
+  const body = el('div');
+  body.appendChild(el('div', 'dialog-text', text));
+  openDialog({
+    title: '跨 app uid 过滤设置',
+    body,
+    dismissable: text !== '正在写入…',
+    fillActions: true,
+    actions: text === '正在写入…' ? [] : [actionButton('确定', closeDialog)],
+  });
+}
+
+async function startFgetprioritySync() {
+  showFgetpriorityPhase('正在写入…');
+  let text;
+  try {
+    text = (await syncFgetpriority()) || '完成';
+  } catch (e) {
+    text = '同步失败：' + ((e && e.message) ? e.message : String(e));
+  }
+  if (route !== 'hideapp') return;
+  showFgetpriorityPhase(text);
+}
+
 
 function matchesPreset(pkg) {
   if (HMA_PRESET_PACKAGES.indexOf(pkg) >= 0) return true;
@@ -1250,14 +1291,7 @@ async function softSh(command) {
 }
 
 async function presetScanPackages() {
-  const response = await fetch('hma-preset-scan.sh');
-  if (!response.ok) throw new Error('读不到 hma-preset-scan.sh（HTTP ' + response.status + '）');
-  const script = await response.text();
-  const wrote = await sh(
-    "printf '%s' " + quoteShell(b64utf8(script)) + ' | base64 -d > ' + HMA_SCAN_SCRIPT_PATH + ' || exit 1\n' +
-    'chmod 700 ' + HMA_SCAN_SCRIPT_PATH + '\necho ok'
-  );
-  if (!wrote.includes('ok')) throw new Error('写入 ' + HMA_SCAN_SCRIPT_PATH + ' 失败');
+  await installWebrootScript('hma-preset-scan.sh', HMA_SCAN_SCRIPT_PATH);
   const out = await softSh('sh ' + HMA_SCAN_SCRIPT_PATH);
   return out.split('\n').map((line) => line.trim())
     .filter((pkg) => /^[A-Za-z][A-Za-z0-9_.]*$/.test(pkg));

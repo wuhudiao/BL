@@ -12,7 +12,7 @@ if [ -z "$CONFIG" ]; then
     exit 1
 fi
 
-TMPDIR=/data/adb/ksu
+TMPDIR=/data/adb/omk/hma
 HEAD_F="$TMPDIR/hma_head.$$"
 BODY_F="$TMPDIR/hma_body.$$"
 NEW_F="$TMPDIR/hma_new.$$"
