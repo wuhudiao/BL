@@ -2,8 +2,12 @@
 pub fn aosp_source_path(file: &str) -> String {
     let file = file.replace('\\', "/");
     match file.as_str() {
-        "src/keymaster/db.rs" => "system/security/keystore2/src/database.rs".to_string(),
-        "src/global.rs" => "system/security/keystore2/src/globals.rs".to_string(),
+        "src/keymaster/db.rs" | "system/security/keystore2/src/db.rs" => {
+            "system/security/keystore2/src/database.rs".to_string()
+        }
+        "src/global.rs" | "system/security/keystore2/src/global.rs" => {
+            "system/security/keystore2/src/globals.rs".to_string()
+        }
         _ => match file.strip_prefix("src/keymaster/").or_else(|| file.strip_prefix("src/")) {
             Some(rest) => format!("system/security/keystore2/src/{rest}"),
             None => file,
@@ -63,6 +67,15 @@ mod tests {
             "system/security/keystore2/src/database.rs"
         );
         assert_eq!(aosp_source_path("src/global.rs"), "system/security/keystore2/src/globals.rs");
+        // setup_cargo_config.py remaps these before file!() reaches this function
+        assert_eq!(
+            aosp_source_path("system/security/keystore2/src/db.rs"),
+            "system/security/keystore2/src/database.rs"
+        );
+        assert_eq!(
+            aosp_source_path("system/security/keystore2/src/global.rs"),
+            "system/security/keystore2/src/globals.rs"
+        );
         assert_eq!(
             aosp_source_path("src/plat/utils.rs"),
             "system/security/keystore2/src/plat/utils.rs"
