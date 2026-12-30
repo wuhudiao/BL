@@ -1,12 +1,8 @@
 ## 更新内容
 
 ### 合并上游
-- 同步 qwq233/OhMyKeymint v1.3.0 之后的提交：StrongBox keybox 可单独配置、卸载脚本、目录重构（aidl/proto/watchdog 移入 libs/）
+- `03541b1` 修复 CI 里 BoringSSL 的 bindgen sysroot 参数
+- `15df4f0` / `c8a5a78`：`err!` 报错路径格式化为 AOSP keystore2 路径（`db.rs → database.rs`、`global.rs → globals.rs`），分隔符对齐 `{file}:{line}: {msg}`
 
-### 修复
-- 恢复 secure-world 耗时模型：begin 12ms，带 attestation challenge 的 generateKey 再加 14ms
-- 恢复 Android 目标链接参数 -lc++abi
-
-### WebUI
-- 新增「跨 app uid 过滤设置」：按 HMA-OSS 预设（排除 custom_rom）生成 fgetpriority uid 列表
-- 「一键配置隐藏应用列表」适配 APatch：辅助脚本改放 /data/adb/omk/hma，修复 /data/adb/ksu 不存在导致的写入失败
+### 适配
+- 本地 `setup_cargo_config.py` 的 `--remap-path-prefix` 会在 `err!` 之前改写 `file!()`，`aosp_source_path` 同步识别 remap 后的 `db.rs` / `global.rs` 名称
